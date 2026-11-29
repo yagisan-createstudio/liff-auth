@@ -129,26 +129,6 @@
     .production-diagnostic dd { font-weight:600; font-variant-numeric:tabular-nums; }
     .production-loader { position:fixed; inset:0; z-index:15; background:#ffe0e5; display:flex; flex-direction:column; align-items:center; justify-content:center; }
     .nps-archive-launch-hint { position:absolute; top:calc(20px + env(safe-area-inset-top,0px)); left:14px; right:14px; margin:auto; width:max-content; max-width:calc(100vw - 28px); border-radius:12px; padding:10px 15px; color:#8b1446; background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.76); font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; text-align:center; font-variant-numeric:tabular-nums; }
-    .nps-archive-info-toggle {
-      position:absolute; top:calc(17px + env(safe-area-inset-top,0px)); right:14px;
-      width:44px; height:44px; display:grid; place-items:center; z-index:1;
-      border:0; border-radius:50%; background:transparent; color:#8b1446; cursor:pointer;
-      -webkit-tap-highlight-color:transparent;
-    }
-    .nps-archive-info-toggle:focus:not(:focus-visible) { outline:none; }
-    .nps-archive-info-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-    .nps-archive-info-toggle span {
-      width:22px; height:22px; display:grid; place-items:center; border:1.5px solid currentColor;
-      border-radius:50%; font-size:14px; font-weight:700; line-height:1;
-    }
-    .nps-archive-info-panel {
-      position:absolute; top:calc(64px + env(safe-area-inset-top,0px)); right:14px; z-index:2;
-      width:min(290px,calc(100% - 28px)); padding:14px; border:1px solid #edc9d4;
-      border-radius:12px; background:#fff; color:#56263a; font-size:13px; line-height:1.55;
-      box-shadow:0 6px 20px rgba(86,38,58,.12);
-    }
-    .nps-archive-info-panel[hidden] { display:none; }
-    .nps-archive-info-panel p { margin-top:4px; }
     @media(max-width:380px) {
       .nps-archive-launch-hint { left:14px; right:62px; max-width:calc(100vw - 76px); }
     }
@@ -603,15 +583,6 @@
   <div class="loader-text" id="loader-box">
     <span id="status-text">起動中</span><span class="dots-bounce"><span>.</span><span>.</span><span>.</span></span>
   </div>
-  <template id="nps-archive-info-template">
-    <button type="button" class="nps-archive-info-toggle" aria-label="アーカイブ閲覧について"
-      aria-controls="nps-archive-info-panel" aria-expanded="false"><span aria-hidden="true">i</span></button>
-    <div id="nps-archive-info-panel" class="nps-archive-info-panel" hidden>
-      <strong style="text-decoration:underline;text-underline-offset:0.2em">アーカイブ閲覧について</strong>
-      <p>アーカイブ閲覧モードでは、<br>レポートの表示に通常より時間が<br>かかる場合があります。</p>
-      <p style="margin-top:0.4em">閲覧期限は、配信メッセージに<br>記載しています。</p>
-    </div>
-  </template>
   <template id="production-loader-template">
   <div class="production-loader" id="production-loader">
   <div class="nps-language-picker">
@@ -1096,24 +1067,6 @@
       document.title = dateState === 'archive' ? 'NPS Viewer | Archive Mode' : 'NPS Viewer';
       if (dateState === 'archive') {
         const launchScreen = document.getElementById('production-loader');
-        const info = document.getElementById('nps-archive-info-template').content.cloneNode(true);
-        const button = info.querySelector('button');
-        const panel = info.querySelector('.nps-archive-info-panel');
-        const setOpen = open => {
-          panel.hidden = !open;
-          button.setAttribute('aria-expanded', String(open));
-        };
-        button.addEventListener('click', () => setOpen(panel.hidden));
-        launchScreen.addEventListener('click', event => {
-          if (!button.contains(event.target) && !panel.contains(event.target)) setOpen(false);
-        });
-        launchScreen.addEventListener('keydown', event => {
-          if (event.key === 'Escape' && !panel.hidden) {
-            setOpen(false);
-            button.focus();
-          }
-        });
-        launchScreen.prepend(info);
         const label = document.createElement('div');
         label.className = 'nps-archive-launch-hint';
         const formattedDate = archiveDateRaw_.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1/$2/$3');
