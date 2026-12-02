@@ -963,6 +963,8 @@
         if(label)npsSetProductionStatus_('account');
       }else if(m.type==='nps-viewer-initial-pdf-ready-v1'){
         npsC1FinishLoader_('PDF描画完了通知を受信');
+      }else if(m.type==='nps-viewer-login-error-v1'){
+        npsProductionError_('LOGIN-01', 'LINE認証を完了できませんでした。');
       }else if(m.type==='nps-viewer-initial-pdf-error-v1'){
         // Never leave the user trapped behind the splash on a failed PDF request.
         npsC1FinishLoader_('PDFエラー通知を受信');
@@ -1168,8 +1170,10 @@
       for (const id of ['spinner', 'loader-box', 'closure-notice']) {
         document.getElementById(id).style.display = 'none';
       }
-      const templateId = code === 'STORE-01' ? 'nps-store-error-template' : 'nps-production-error-template';
+      const loginFailed = code === 'LOGIN-01' || code === 'LIFF-01';
+      const templateId = code === 'STORE-01' || loginFailed ? 'nps-store-error-template' : 'nps-production-error-template';
       const notice = document.getElementById(templateId).content.cloneNode(true);
+      if (loginFailed) notice.querySelector('h1').textContent = 'ログインに失敗しました';
       const errorCode = notice.querySelector('.nps-production-error-code');
       if (errorCode) errorCode.textContent = 'Error Code ' + code;
       document.body.append(notice);
