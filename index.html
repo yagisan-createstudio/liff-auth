@@ -937,6 +937,33 @@
       if(!receiver||!npsReceiverBelongsToViewer_(receiver.source))return;
       receiver.source.postMessage({type:'nps-viewer-language-v1',challenge:receiver.challenge,language:npsSelectedLanguage_||'ja'},receiver.origin);
     }
+    // RC15: only a capable Viewer receives the bottom inset and a full-height frame.
+    let npsBottomProbe_=null,npsLastInsetKey_='';
+    function npsSyncFrameInsets_(force){
+      const r=npsPendingReceiver_,frame=npsViewerFrame_;
+      if(!frame||!r||!npsReceiverBelongsToViewer_(r.source))return;
+      let bottom=null;
+      if(r.bottomInsetV1===true){
+        try{
+          if(!npsBottomProbe_||!npsBottomProbe_.isConnected){
+            npsBottomProbe_=document.createElement('span');
+            npsBottomProbe_.setAttribute('aria-hidden','true');
+            npsBottomProbe_.style.cssText='position:fixed;visibility:hidden;pointer-events:none;left:0;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);';
+            document.body.append(npsBottomProbe_);
+          }
+          const n=Number.parseFloat(getComputedStyle(npsBottomProbe_).paddingBottom);
+          if(Number.isFinite(n)&&n>=0&&n<=120)bottom=Math.ceil(n);
+        }catch(e){}
+      }
+      const owned=bottom!==null;
+      if(owned)frame.style.setProperty('--nps-frame-bottom','0px');
+      else frame.style.removeProperty('--nps-frame-bottom');
+      if(r.bottomInsetV1!==true){npsLastInsetKey_='';return;}
+      const key=r.challenge+':'+(owned?bottom:'legacy');
+      if(!force&&key===npsLastInsetKey_)return;
+      r.source.postMessage({type:'nps-viewer-insets-v1',challenge:r.challenge,bottomOwned:owned,bottomPx:owned?bottom:0},r.origin);
+      npsLastInsetKey_=key;
+    }
     function npsSendCredential_(){
       const receiver=npsPendingReceiver_;
       if(!receiver||!npsReceiverBelongsToViewer_(receiver.source))return;
@@ -987,7 +1014,8 @@
       const m=event.data;if(!m||m.type!=='nps-viewer-ready-v2'||!/^[a-f0-9]{64}$/.test(m.challenge||''))return;
       if(npsXWaitTimer_){clearTimeout(npsXWaitTimer_);npsXWaitTimer_=null;}
       const first=!npsPendingReceiver_;
-      npsPendingReceiver_={source:event.source,origin:event.origin,challenge:m.challenge};
+      npsPendingReceiver_={source:event.source,origin:event.origin,challenge:m.challenge,bottomInsetV1:m.bottomInsetV1===true};
+       npsSyncFrameInsets_(true);
       if(first){
         // Reveal the Viewer if its initial PDF notification never arrives.
         if(document.getElementById('production-loader')){
@@ -1015,7 +1043,7 @@
         const url=new URL(URL_TEST_VIEWER),meal=String(getQueryParam('meal')||'').toUpperCase();
         if(meal==='L'||meal==='D')url.searchParams.set('meal',meal);
         npsViewerFrame_=document.createElement('iframe');npsViewerFrame_.title='Viewer X 検証用';
-        npsViewerFrame_.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
+        npsViewerFrame_.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));height:calc(100dvh - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));border:0;background:#f7f7f5;z-index:5';
         npsViewerFrame_.referrerPolicy='no-referrer';npsViewerFrame_.allow='camera; fullscreen';npsViewerFrame_.src=url.href;
         document.body.append(npsViewerFrame_);
         npsXWaitTimer_=setTimeout(function(){
@@ -1152,7 +1180,7 @@
         if (hasArchiveDate_) url.searchParams.set('date',archiveDateSafe_);
         npsViewerFrame_ = document.createElement('iframe');
         npsViewerFrame_.title = 'NPS Viewer';
-        npsViewerFrame_.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
+        npsViewerFrame_.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));height:calc(100dvh - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - var(--nps-frame-bottom,env(safe-area-inset-bottom,0px)));border:0;background:#f7f7f5;z-index:5';
         npsViewerFrame_.referrerPolicy = 'no-referrer';
         npsViewerFrame_.allow = 'camera; fullscreen';
         npsViewerFrame_.src = url.href;
@@ -1266,7 +1294,7 @@
       document.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', handleCornerTap, {passive:true, capture:true});
     })();
 
-    // RC12: the outer frame owns safe-area padding; measure again on LIFF resume.
+    // RC15: measure viewport and negotiated bottom safe area again on LIFF resume.
     (function(){
       const root=document.documentElement;let timers=[];
       function fit(){
@@ -1276,6 +1304,7 @@
         if(!Number.isFinite(height)||height<=100)return;
         const css=Math.round(height)+'px';
         if(root.style.getPropertyValue('--nps-gateway-height')!==css)root.style.setProperty('--nps-gateway-height',css);
+        npsSyncFrameInsets_(false);
       }
       function resume(){timers.forEach(clearTimeout);timers=[0,80,250,600,1200].map(ms=>setTimeout(fit,ms));}
       window.addEventListener('resize',resume,{passive:true});window.addEventListener('pageshow',resume);window.addEventListener('focus',resume);
