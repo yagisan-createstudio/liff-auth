@@ -42,6 +42,7 @@
       color: #334155;
       height: 100vh;
       height: 100dvh;
+      height: var(--nps-gateway-height,100dvh);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -175,13 +176,14 @@
     }
     .nps-language-picker { position:absolute; top:calc(16px + env(safe-area-inset-top,0px)); left:14px; z-index:3; }
     .nps-language-trigger { width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:0; border-radius:50%; background:transparent; color:#7a2449; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .nps-language-trigger svg { width:19px; height:19px; display:block; flex:none; }
+    .nps-language-trigger svg { width:25px; height:25px; display:block; flex:none; }
     .nps-language-trigger:focus:not(:focus-visible) { outline:none; }
-    .nps-language-trigger:focus-visible,.nps-language-option:focus-visible { outline:2px solid #8b1446; outline-offset:2px; }
-    .nps-language-menu { position:absolute; top:calc(100% + 7px); left:0; display:grid; gap:2px; min-width:130px; padding:5px; border:1px solid #edc9d4; border-radius:12px; background:#fff; box-shadow:0 5px 18px rgba(86,38,58,.16); }
+    .nps-language-trigger:focus-visible,.nps-language-option:focus-visible { outline:2px solid #b65e7b; outline-offset:-2px; }
+    .nps-language-menu { position:absolute; top:calc(100% + 6px); left:0; display:grid; gap:0; min-width:156px; max-width:calc(100vw - 36px); padding:5px; border:1px solid #ead5dd; border-radius:12px; background:#fff; box-shadow:0 8px 28px #56323a29; }
     .nps-language-menu[hidden] { display:none; }
-    .nps-language-option { min-height:40px; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:#334155; font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; text-align:left; cursor:pointer; }
-    .nps-language-option[aria-pressed="true"] { background:#fff0f4; color:#8b1446; font-weight:700; }
+    .nps-language-option { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:9px 11px; border:0; border-radius:8px; background:transparent; color:#26313d; font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; text-align:left; cursor:pointer; }
+    .nps-language-option[aria-pressed="true"] { background:#f7e9ee; color:#8b4560; font-weight:650; }
+    .nps-language-option[aria-pressed="true"]::after { content:"✓"; flex:none; font-size:14px; }
     .nps-store-toast-language-fixed .nps-store-toast-label > span { visibility:hidden !important; animation:none !important; }
     .nps-store-toast-language-fixed .nps-store-toast-label > span.nps-language-active { visibility:visible !important; }
     .nps-archive-launch-hint { left:70px; right:62px; width:auto; }
@@ -587,7 +589,7 @@
   <template id="production-loader-template">
   <div class="production-loader" id="production-loader">
   <div class="nps-language-picker">
-    <button type="button" class="nps-language-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="表示言語：日本語を選択" title="表示言語：日本語を選択"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6M12 2.75c2.2 2.45 3.3 5.53 3.3 9.25S14.2 18.8 12 21.25M12 2.75C9.8 5.2 8.7 8.28 8.7 12S9.8 18.8 12 21.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <button type="button" class="nps-language-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="表示言語：日本語を選択" title="表示言語：日本語を選択"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 5h12M7 2h1M5 8l6 6M4 14l6-6 2-3M12 22l5-10 5 10M14 18h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="nps-language-menu" role="menu" aria-label="表示言語" hidden>
       <button type="button" class="nps-language-option" role="menuitemradio" aria-checked="true" aria-pressed="true" data-language="ja">日本語</button>
       <button type="button" class="nps-language-option" role="menuitemradio" aria-checked="false" aria-pressed="false" data-language="en">English</button>
@@ -940,7 +942,7 @@
       if(!receiver||!npsReceiverBelongsToViewer_(receiver.source))return;
       receiver.source.postMessage({type:'nps-gateway-context-v2',challenge:receiver.challenge},receiver.origin);
       if(!npsLineCredential_)return;
-      receiver.source.postMessage({type:'nps-line-credential-v2',challenge:receiver.challenge,accessToken:npsLineCredential_,language:npsSelectedLanguage_||'ja'},receiver.origin);
+      receiver.source.postMessage({type:'nps-line-credential-v2',challenge:receiver.challenge,accessToken:npsLineCredential_,language:npsSelectedLanguage_||'ja',hostSafeArea:true},receiver.origin);
     }
     let npsC1Completed_=false,npsC1PdfWaitTimer_=null;
     function npsC1FinishLoader_(reason){
@@ -1013,7 +1015,7 @@
         const url=new URL(URL_TEST_VIEWER),meal=String(getQueryParam('meal')||'').toUpperCase();
         if(meal==='L'||meal==='D')url.searchParams.set('meal',meal);
         npsViewerFrame_=document.createElement('iframe');npsViewerFrame_.title='Viewer X 検証用';
-        npsViewerFrame_.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
+        npsViewerFrame_.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
         npsViewerFrame_.referrerPolicy='no-referrer';npsViewerFrame_.allow='camera; fullscreen';npsViewerFrame_.src=url.href;
         document.body.append(npsViewerFrame_);
         npsXWaitTimer_=setTimeout(function(){
@@ -1150,7 +1152,7 @@
         if (hasArchiveDate_) url.searchParams.set('date',archiveDateSafe_);
         npsViewerFrame_ = document.createElement('iframe');
         npsViewerFrame_.title = 'NPS Viewer';
-        npsViewerFrame_.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
+        npsViewerFrame_.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(var(--nps-gateway-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f7f7f5;z-index:5';
         npsViewerFrame_.referrerPolicy = 'no-referrer';
         npsViewerFrame_.allow = 'camera; fullscreen';
         npsViewerFrame_.src = url.href;
@@ -1262,6 +1264,24 @@
         }
       }
       document.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', handleCornerTap, {passive:true, capture:true});
+    })();
+
+    // RC12: the outer frame owns safe-area padding; measure again on LIFF resume.
+    (function(){
+      const root=document.documentElement;let timers=[];
+      function fit(){
+        if(document.hidden)return;
+        const v=window.visualViewport;
+        const height=v&&Math.abs(v.scale-1)<0.01&&Number.isFinite(v.height)&&v.height>100?v.height:window.innerHeight;
+        if(!Number.isFinite(height)||height<=100)return;
+        const css=Math.round(height)+'px';
+        if(root.style.getPropertyValue('--nps-gateway-height')!==css)root.style.setProperty('--nps-gateway-height',css);
+      }
+      function resume(){timers.forEach(clearTimeout);timers=[0,80,250,600,1200].map(ms=>setTimeout(fit,ms));}
+      window.addEventListener('resize',resume,{passive:true});window.addEventListener('pageshow',resume);window.addEventListener('focus',resume);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+      window.visualViewport?.addEventListener('resize',resume,{passive:true});
+      fit();resume();
     })();
 
     // Begin as soon as the DOM is ready; do not wait for images and other subresources.
