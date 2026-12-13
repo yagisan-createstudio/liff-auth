@@ -958,6 +958,15 @@
       const m=event.data;
       const r=npsPendingReceiver_;
       if(!m||!r||event.source!==r.source||event.origin!==r.origin||m.challenge!==r.challenge)return;
+      if(m.type==='nps-viewer-language-set-v1'){
+        if(!Object.prototype.hasOwnProperty.call(NPS_LANGUAGE_TEXT_,m.language)||typeof m.requestId!=='string'||!/^[a-f0-9-]{20,64}$/i.test(m.requestId))return;
+        npsSelectedLanguage_=m.language;
+        let persisted=false;
+        try{localStorage.setItem(NPS_LANGUAGE_STORAGE_KEY_,m.language);persisted=localStorage.getItem(NPS_LANGUAGE_STORAGE_KEY_)===m.language;}catch(e){}
+        npsApplyLanguagePreference_();
+        r.source.postMessage({type:'nps-viewer-language-v1',challenge:r.challenge,language:npsSelectedLanguage_,requestId:m.requestId,persisted:persisted},r.origin);
+        return;
+      }
       if(m.type==='nps-viewer-auth-check-v1'&&!npsC1Completed_){
         const label=document.getElementById('nps-production-status');
         if(label)npsSetProductionStatus_('account');
