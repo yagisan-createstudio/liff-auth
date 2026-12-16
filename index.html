@@ -1294,10 +1294,10 @@
       document.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', handleCornerTap, {passive:true, capture:true});
     })();
 
-    // RC26.5.2: reject impossible viewport intersections during native keyboard pan.
+    // RC26.5.3: preserve the last safe keyboard bounds across LIFF background/foreground.
     // Only the already authenticated Viewer receiver can request this layout mode.
     (function(){
-      const root=document.documentElement;let timers=[],raf=0,chat=null,frozen=0,lastWidth=0,keyboard=false,lastKey='',recoverUntil=0,lastGood=null,repairAt=0,repairAttempts=0;
+      const root=document.documentElement;let timers=[],raf=0,chat=null,frozen=0,lastWidth=0,keyboard=false,lastKey='',recoverUntil=0,lastGood=null,repairAt=0,repairAttempts=0,resumeAnchor=null,resumeUntil=0;
       function viewport(){
         const v=window.visualViewport;
         const layout=window.innerHeight||root.clientHeight||0;
@@ -1306,7 +1306,16 @@
       }
       function setHeight(h){if(Number.isFinite(h)&&h>100){const css=Math.round(h)+'px';if(root.style.getPropertyValue('--nps-gateway-height')!==css)root.style.setProperty('--nps-gateway-height',css);}}
       function resetScroll(){if(window.scrollY||window.scrollX)window.scrollTo(0,0);}
-      function clearGood(){lastGood=null;repairAt=0;repairAttempts=0;}
+      function clearResume(){resumeAnchor=null;resumeUntil=0;}
+      function clearGood(){lastGood=null;repairAt=0;repairAttempts=0;clearResume();}
+      function markHidden(){
+        if(chat&&chat.open&&lastGood&&lastGood.keyboard){resumeAnchor={...lastGood};resumeUntil=0;}
+      }
+      function markVisible(){
+        if(document.hidden)return;
+        if(resumeAnchor)resumeUntil=Date.now()+2000;
+        lastKey='';resume();
+      }
       function repairPan(){
         const now=Date.now();
         if(repairAttempts>=3||now-repairAt<200)return;
@@ -1327,7 +1336,9 @@
           if(!frozen)frozen=Math.max(v.height,Number.parseFloat(root.style.getPropertyValue('--nps-gateway-height'))||0);
           // The resize event can arrive before the iframe focus message. Preserve
           // the baseline even then, rather than freezing the already-small height.
-          keyboard=frozen-v.height>80;
+          const rawKeyboard=frozen-v.height>80;
+          if(resumeAnchor&&!rawKeyboard&&Date.now()>=resumeUntil)clearResume();
+          keyboard=rawKeyboard||!!(resumeAnchor&&Date.now()<resumeUntil);
           if(!chat.focus&&!keyboard){if(v.top<2)frozen=v.height;resetScroll();}
           setHeight(frozen);
           npsSyncFrameInsets_(false);
@@ -1335,6 +1346,7 @@
           // Both rect and visualViewport.offsetTop use layout-viewport coordinates.
           const h=Math.round(b.height);
           if(h<=0||!Number.isFinite(h))return;
+          if(resumeAnchor&&resumeAnchor.h!==h){clearResume();keyboard=rawKeyboard;}
           const rawTop=Math.round(Math.max(0,Math.min(h,v.top-b.top)));
           const rawBottom=Math.round(Math.max(rawTop,Math.min(h,v.top+v.height-b.top)));
           // Compare the intersection with both an adaptive minimum and the
@@ -1344,7 +1356,15 @@
           const valid=rawBottom-rawTop>=minimum&&rawBottom-rawTop>=Math.floor(expected*.5);
           let top=rawTop,bottom=rawBottom,mode='measured';
           if(valid){
-            lastGood={top,bottom,h,keyboard:!!keyboard};
+            // A geometrically valid sample may still include the native accessory bar
+            // after foregrounding. Never lower the composer past its pre-hide bound.
+            if(resumeAnchor&&keyboard&&(!rawKeyboard||bottom>resumeAnchor.bottom+2)){
+              bottom=resumeAnchor.bottom;
+              if(bottom-top<minimum||bottom-top<Math.floor((resumeAnchor.bottom-resumeAnchor.top)*.5))top=resumeAnchor.top;
+              mode='held';
+            }else{
+              lastGood={top,bottom,h,keyboard:!!keyboard};
+            }
             if(!keyboard&&!chat.focus){repairAt=0;repairAttempts=0;}
           }else{
             repairPan();
@@ -1370,7 +1390,7 @@
         frozen=0;keyboard=false;lastWidth=0;clearGood();setHeight(v.height);npsSyncFrameInsets_(false);
       }
       function queue(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();});}
-      function resume(){queue();timers.forEach(clearTimeout);timers=[80,250,600,1200,1600].map(ms=>setTimeout(queue,ms));}
+      function resume(){queue();timers.forEach(clearTimeout);timers=[80,250,600,1200,1600,2200,2400].map(ms=>setTimeout(queue,ms));}
       window.addEventListener('message',function(event){
         const r=npsPendingReceiver_,m=event.data;
         if(!m||m.type!=='nps-viewer-chat-viewport-v1'||!r||event.source!==r.source||event.origin!==r.origin||m.challenge!==r.challenge||!npsReceiverBelongsToViewer_(event.source)||typeof m.open!=='boolean'||typeof m.focus!=='boolean')return;
@@ -1380,9 +1400,10 @@
         }else{if(chat&&chat.open)recoverUntil=Date.now()+1500;chat=null;}
         lastKey='';resume();
       });
-      window.addEventListener('resize',resume,{passive:true});window.addEventListener('pageshow',resume);window.addEventListener('focus',resume);
+      window.addEventListener('resize',resume,{passive:true});window.addEventListener('pageshow',markVisible);window.addEventListener('focus',resume);
       window.addEventListener('scroll',queue,{passive:true});
-      document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)markHidden();else markVisible();});
+      window.addEventListener('pagehide',markHidden);
       window.visualViewport?.addEventListener('resize',resume,{passive:true});
       window.visualViewport?.addEventListener('scroll',queue,{passive:true});
       fit();resume();
