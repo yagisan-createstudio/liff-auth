@@ -1101,7 +1101,11 @@
     // Admission jitter only; this is not an authorization or strict concurrency control.
     const NPS_WAIT_KEY_='nps-gateway-admission-v1',NPS_WAIT_ENABLED_=true;
     let npsWaitTicket_=null,npsWaitStorage_=null;
+    // Temporary live test; expires automatically, even if this commit remains deployed.
+    const NPS_WAIT_TEST_START_=Date.parse('2026-12-16T20:11:00+09:00');
+    const NPS_WAIT_TEST_END_=Date.parse('2026-12-16T20:30:00+09:00');
     function npsWaitWindow_(now){
+      if(now>=NPS_WAIT_TEST_START_&&now<NPS_WAIT_TEST_END_)return {start:NPS_WAIT_TEST_START_,end:NPS_WAIT_TEST_END_,min:5,max:30};
       const jst=new Date(now+9*3600000);
       const day=Date.UTC(jst.getUTCFullYear(),jst.getUTCMonth(),jst.getUTCDate())-9*3600000;
       const start=day+(22*60+30)*60000,end=day+23*3600000;
