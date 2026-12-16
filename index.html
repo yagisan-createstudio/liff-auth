@@ -1294,10 +1294,10 @@
       document.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', handleCornerTap, {passive:true, capture:true});
     })();
 
-    // RC26.4: a comment sheet owns its visible rectangle, not the iframe size.
+    // RC26.5.2: reject impossible viewport intersections during native keyboard pan.
     // Only the already authenticated Viewer receiver can request this layout mode.
     (function(){
-      const root=document.documentElement;let timers=[],raf=0,chat=null,frozen=0,lastWidth=0,keyboard=false,lastKey='',recoverUntil=0;
+      const root=document.documentElement;let timers=[],raf=0,chat=null,frozen=0,lastWidth=0,keyboard=false,lastKey='',recoverUntil=0,lastGood=null,repairAt=0,repairAttempts=0;
       function viewport(){
         const v=window.visualViewport;
         const layout=window.innerHeight||root.clientHeight||0;
@@ -1306,14 +1306,23 @@
       }
       function setHeight(h){if(Number.isFinite(h)&&h>100){const css=Math.round(h)+'px';if(root.style.getPropertyValue('--nps-gateway-height')!==css)root.style.setProperty('--nps-gateway-height',css);}}
       function resetScroll(){if(window.scrollY||window.scrollX)window.scrollTo(0,0);}
+      function clearGood(){lastGood=null;repairAt=0;repairAttempts=0;}
+      function repairPan(){
+        const now=Date.now();
+        if(repairAttempts>=3||now-repairAt<200)return;
+        repairAt=now;repairAttempts++;
+        // Reset only the outer root; never blur or move the Viewer textarea.
+        try{window.scrollTo(0,0);if(root.scrollTop)root.scrollTop=0;if(document.body.scrollTop)document.body.scrollTop=0;}catch(e){}
+        setTimeout(queue,90);
+      }
       function fit(){
         if(document.hidden)return;
         const v=viewport(),frame=npsViewerFrame_,r=npsPendingReceiver_;
-        if(chat&&(!frame||!r||r.source!==chat.source||r.challenge!==chat.challenge)){chat=null;frozen=0;keyboard=false;lastKey='';recoverUntil=0;}
+        if(chat&&(!frame||!r||r.source!==chat.source||r.challenge!==chat.challenge)){chat=null;frozen=0;keyboard=false;lastKey='';recoverUntil=0;clearGood();}
         if(chat&&chat.open){
           // Do not resize the ancestor iframe to the keyboard: WebKit may pan the
           // focused descendant again, producing a feedback loop. Rotation is a new layout.
-          if(lastWidth&&Math.abs(v.width-lastWidth)>24){frozen=Math.max(v.height,v.layout);keyboard=false;}
+          if(lastWidth&&Math.abs(v.width-lastWidth)>24){frozen=Math.max(v.height,v.layout);keyboard=false;clearGood();}
           lastWidth=v.width;
           if(!frozen)frozen=Math.max(v.height,Number.parseFloat(root.style.getPropertyValue('--nps-gateway-height'))||0);
           // The resize event can arrive before the iframe focus message. Preserve
@@ -1324,20 +1333,41 @@
           npsSyncFrameInsets_(false);
           const b=frame.getBoundingClientRect();
           // Both rect and visualViewport.offsetTop use layout-viewport coordinates.
-          const top=Math.max(0,Math.min(b.height,v.top-b.top));
-          const bottom=Math.max(top,Math.min(b.height,v.top+v.height-b.top));
-          if(b.height>0&&bottom-top>0){
-            const msg={type:'nps-gateway-chat-viewport-v1',challenge:r.challenge,top:Math.round(top),bottom:Math.round(bottom),frameHeight:Math.round(b.height),keyboard:!!keyboard};
-            const key=[msg.challenge,msg.top,msg.bottom,msg.frameHeight,msg.keyboard].join(':');
-            if(key!==lastKey){lastKey=key;r.source.postMessage(msg,r.origin);}
+          const h=Math.round(b.height);
+          if(h<=0||!Number.isFinite(h))return;
+          const rawTop=Math.round(Math.max(0,Math.min(h,v.top-b.top)));
+          const rawBottom=Math.round(Math.max(rawTop,Math.min(h,v.top+v.height-b.top)));
+          // Compare the intersection with both an adaptive minimum and the
+          // measured visual height. A safe inset is allowed, a collapsed sliver is not.
+          const expected=Math.min(h,Math.round(v.height));
+          const minimum=Math.min(144,Math.max(1,Math.floor(h*.4)));
+          const valid=rawBottom-rawTop>=minimum&&rawBottom-rawTop>=Math.floor(expected*.5);
+          let top=rawTop,bottom=rawBottom,mode='measured';
+          if(valid){
+            lastGood={top,bottom,h,keyboard:!!keyboard};
+            if(!keyboard&&!chat.focus){repairAt=0;repairAttempts=0;}
+          }else{
+            repairPan();
+            if(lastGood&&lastGood.h===h&&lastGood.keyboard===!!keyboard){
+              top=lastGood.top;bottom=lastGood.bottom;mode='held';
+            }else{
+              // First sample after opening/rotation: use the measured visual
+              // height, not the impossible intersection. This is provisional.
+              if(expected<minimum)return;
+              top=0;bottom=expected;mode='estimated';
+            }
           }
+          const msg={type:'nps-gateway-chat-viewport-v1',challenge:r.challenge,top,bottom,frameHeight:h,keyboard:!!keyboard,mode};
+          if(mode!=='measured'){msg.rawTop=rawTop;msg.rawBottom=rawBottom;}
+          const key=[msg.challenge,top,bottom,h,msg.keyboard,mode,msg.rawTop,msg.rawBottom].join(':');
+          if(key!==lastKey){lastKey=key;r.source.postMessage(msg,r.origin);}
           return;
         }
         // On sheet dismissal, let the native keyboard finish before releasing a
         // frozen frame; then restore normal geometry and reset accidental root scroll.
         if(recoverUntil&&Date.now()<recoverUntil&&frozen-v.height>80){setHeight(frozen);npsSyncFrameInsets_(false);return;}
         if(recoverUntil){resetScroll();recoverUntil=0;}
-        frozen=0;keyboard=false;lastWidth=0;setHeight(v.height);npsSyncFrameInsets_(false);
+        frozen=0;keyboard=false;lastWidth=0;clearGood();setHeight(v.height);npsSyncFrameInsets_(false);
       }
       function queue(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();});}
       function resume(){queue();timers.forEach(clearTimeout);timers=[80,250,600,1200,1600].map(ms=>setTimeout(queue,ms));}
@@ -1345,7 +1375,7 @@
         const r=npsPendingReceiver_,m=event.data;
         if(!m||m.type!=='nps-viewer-chat-viewport-v1'||!r||event.source!==r.source||event.origin!==r.origin||m.challenge!==r.challenge||!npsReceiverBelongsToViewer_(event.source)||typeof m.open!=='boolean'||typeof m.focus!=='boolean')return;
         if(m.open){
-          if(!chat||!chat.open){const v=viewport();frozen=Math.max(v.height,Number.parseFloat(root.style.getPropertyValue('--nps-gateway-height'))||0);keyboard=false;lastWidth=v.width;}
+          if(!chat||!chat.open){const v=viewport();frozen=Math.max(v.height,Number.parseFloat(root.style.getPropertyValue('--nps-gateway-height'))||0);keyboard=false;lastWidth=v.width;clearGood();}
           chat={source:r.source,challenge:r.challenge,open:true,focus:m.focus};recoverUntil=0;
         }else{if(chat&&chat.open)recoverUntil=Date.now()+1500;chat=null;}
         lastKey='';resume();
