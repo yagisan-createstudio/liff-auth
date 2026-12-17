@@ -148,8 +148,6 @@
 #nps-wait-screen .nps-wait-progress{width:0;transition:width .25s linear}
 #nps-wait-screen .nps-wait-seconds{min-width:0;text-align:center}
 #nps-wait-screen .nps-wait-seconds[data-digits="1"]{width:1ch}
-#nps-wait-screen .nps-wait-seconds[data-digits="clock"]{width:auto;min-width:4ch;font-size:clamp(40px,12vw,57px)}
-#nps-wait-screen .number span[hidden]{display:none}
 @keyframes nps-wait-shine{0%,20%{transform:translateX(-100%)}80%,100%{transform:translateX(100%)}}
 @media(min-width:700px){#nps-wait-screen .nps-wait-content{padding:36px 0}#nps-wait-screen .logo{width:144px}}
 @media(max-height:650px){#nps-wait-screen .nps-wait-content{padding:12px 0}#nps-wait-screen .logo{width:100px;margin-bottom:20px}#nps-wait-screen .queue{margin:20px auto 16px;padding:19px 20px 21px}#nps-wait-screen .number strong{font-size:45px}}
@@ -1140,9 +1138,9 @@
       npsWaitTicket_=null;
     }
     const NPS_WAIT_COPY_={
-      ja:{title:'まもなくご利用いただけます',lead:['サービスの安定稼働のため、','配信直後はアクセスを制限しております。'],heldLead:['サービスの安定稼働のため、','配信前後はアクセスを制限しております。'],caption:'ご案内まで',unit:'秒',note:'画面を更新せず、このままお待ちください。',ready:'お待たせいたしました'},
-      en:{title:'The viewer will be available shortly',lead:['To keep the service running smoothly,','access is limited immediately after report delivery.'],heldLead:['To keep the service running smoothly,','access is limited around report delivery.'],caption:'Available in',unit:'sec',note:'Please wait without refreshing this page.',ready:'Thank you for waiting'},
-      ko:{title:'잠시 후 이용하실 수 있습니다',lead:['안정적인 서비스 운영을 위해','리포트 배포 직후에는 접속을 제한합니다.'],heldLead:['안정적인 서비스 운영을 위해','리포트 배포 전후에는 접속을 제한합니다.'],caption:'이용 가능까지',unit:'초',note:'화면을 새로고침하지 말고 기다려 주세요.',ready:'기다려 주셔서 감사합니다'}
+      ja:{title:'まもなくご利用いただけます',lead:['サービスの安定稼働のため、','配信直後はアクセスを制限しております。'],heldLead:['サービスの安定稼働のため、','配信前後はアクセスを制限しております。'],caption:'ご案内まで',unit:'秒',minuteUnit:'分',note:'画面を更新せず、このままお待ちください。',ready:'お待たせいたしました'},
+      en:{title:'The viewer will be available shortly',lead:['To keep the service running smoothly,','access is limited immediately after report delivery.'],heldLead:['To keep the service running smoothly,','access is limited around report delivery.'],caption:'Available in',unit:'sec',minuteUnit:'min',note:'Please wait without refreshing this page.',ready:'Thank you for waiting'},
+      ko:{title:'잠시 후 이용하실 수 있습니다',lead:['안정적인 서비스 운영을 위해','리포트 배포 직후에는 접속을 제한합니다.'],heldLead:['안정적인 서비스 운영을 위해','리포트 배포 전후에는 접속을 제한합니다.'],caption:'이용 가능까지',unit:'초',minuteUnit:'분',note:'화면을 새로고침하지 말고 기다려 주세요.',ready:'기다려 주셔서 감사합니다'}
     };
     async function npsWaitBeforeProduction_(){
       if(!NPS_WAIT_ENABLED_)return;
@@ -1156,10 +1154,12 @@
       title.textContent=copy.title;lead.replaceChildren(document.createTextNode(message[0]),document.createElement('br'),document.createTextNode(message[1]));caption.textContent=copy.caption;card.setAttribute('aria-label',copy.caption);unit.textContent=copy.unit;note.textContent=copy.note;
       const duration=ticket.end-ticket.created;
       function render(left){
-        const seconds=Math.ceil(left/1000),clock=seconds>=60;
-        const value=clock?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):String(seconds);
+        const seconds=Math.ceil(left/1000),minutes=seconds>=60;
+        const value=String(minutes?Math.ceil(seconds/60):seconds);
         if(number.textContent!==value)number.textContent=value;
-        number.dataset.digits=clock?'clock':value.length===1?'1':'2';unit.hidden=clock;
+        number.dataset.digits=value.length===1?'1':'2';
+        const unitText=minutes?copy.minuteUnit:copy.unit;
+        if(unit.textContent!==unitText)unit.textContent=unitText;
         fill.style.width=Math.max(0,Math.min(100,100*(1-left/duration)))+'%';
       }
       render(Math.max(0,ticket.end-Date.now()));document.body.append(fragment);
