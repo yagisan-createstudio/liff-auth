@@ -148,6 +148,8 @@
 #nps-wait-screen .nps-wait-progress{width:0;transition:width .25s linear}
 #nps-wait-screen .nps-wait-seconds{min-width:0;text-align:center}
 #nps-wait-screen .nps-wait-seconds[data-digits="1"]{width:1ch}
+#nps-wait-screen .nps-wait-seconds[data-digits="clock"]{width:auto;min-width:4ch;font-size:clamp(40px,12vw,57px)}
+#nps-wait-screen .number span[hidden]{display:none}
 @keyframes nps-wait-shine{0%,20%{transform:translateX(-100%)}80%,100%{transform:translateX(100%)}}
 @media(min-width:700px){#nps-wait-screen .nps-wait-content{padding:36px 0}#nps-wait-screen .logo{width:144px}}
 @media(max-height:650px){#nps-wait-screen .nps-wait-content{padding:12px 0}#nps-wait-screen .logo{width:100px;margin-bottom:20px}#nps-wait-screen .queue{margin:20px auto 16px;padding:19px 20px 21px}#nps-wait-screen .number strong{font-size:45px}}
@@ -1098,16 +1100,18 @@
     }
     const NPS_LEGACY_REPORT_DATES_ = ['20261113', '20261114', '20261115', '20261116', '20261117'];
 
-    // Admission jitter only; this is not an authorization or strict concurrency control.
+    // Gateway-only scheduled hold and admission jitter; not authorization or strict concurrency control.
     const NPS_WAIT_KEY_='nps-gateway-admission-v1',NPS_WAIT_ENABLED_=true;
     let npsWaitTicket_=null,npsWaitStorage_=null;
     function npsWaitWindow_(now){
       const jst=new Date(now+9*3600000);
       const day=Date.UTC(jst.getUTCFullYear(),jst.getUTCMonth(),jst.getUTCDate())-9*3600000;
-      const start=day+(22*60+30)*60000,end=day+23*3600000;
+      const start=day+(22*60+15)*60000,delivery=day+(22*60+30)*60000,release=delivery+30000,end=day+23*3600000;
       if(now<start||now>=end)return null;
-      const elapsed=now-start,range=elapsed<180000?[5,30]:elapsed<600000?[3,15]:elapsed<1200000?[1,10]:[0,5];
-      return {start,end,min:range[0],max:range[1]};
+      const held=now<release,elapsed=now-delivery;
+      // Visitors already waiting are released in a spread starting at 22:30:30 JST.
+      const range=held?[0,30]:elapsed<180000?[5,30]:elapsed<600000?[3,15]:elapsed<1200000?[1,10]:[0,5];
+      return {start,end,release,base:Math.max(now,release),min:range[0],max:range[1],held};
     }
     function npsWaitRandom_(min,max){
       const span=max-min+1,limit=Math.floor(4294967296/span)*span,a=new Uint32Array(1);
@@ -1121,13 +1125,13 @@
     function npsWaitValid_(t,w,now){
       if(!t||!w||t.window!==w.start||!Number.isSafeInteger(t.created)||!Number.isSafeInteger(t.end)||t.created<w.start||t.created>now||t.end<t.created||t.end>w.end)return false;
       const original=npsWaitWindow_(t.created);
-      return !!original&&t.end>=Math.min(w.end,t.created+original.min*1000)&&t.end<=Math.min(w.end,t.created+original.max*1000);
+      return !!original&&t.end>=Math.min(w.end,original.base+original.min*1000)&&t.end<=Math.min(w.end,original.base+original.max*1000);
     }
     function npsWaitAcquire_(now,storage){
       const w=npsWaitWindow_(now);
       if(!w){try{storage?.removeItem(NPS_WAIT_KEY_);}catch(_){}return null;}
       const old=npsWaitRead_(storage);if(npsWaitValid_(old,w,now))return old;
-      const t={window:w.start,created:now,end:Math.min(w.end,now+npsWaitRandom_(w.min,w.max)*1000)};
+      const t={window:w.start,created:now,end:Math.min(w.end,w.base+npsWaitRandom_(w.min,w.max)*1000)};
       try{storage?.setItem(NPS_WAIT_KEY_,JSON.stringify(t));}catch(_){}return t;
     }
     function npsWaitClearSuccess_(){
@@ -1136,9 +1140,9 @@
       npsWaitTicket_=null;
     }
     const NPS_WAIT_COPY_={
-      ja:{title:'まもなくご利用いただけます',lead:['サービスの安定稼働のため、','配信直後はアクセスを制限しております。'],caption:'ご案内まで',unit:'秒',note:'画面を更新せず、このままお待ちください。',ready:'お待たせいたしました'},
-      en:{title:'The viewer will be available shortly',lead:['To keep the service running smoothly,','access is limited immediately after report delivery.'],caption:'Available in',unit:'sec',note:'Please wait without refreshing this page.',ready:'Thank you for waiting'},
-      ko:{title:'잠시 후 이용하실 수 있습니다',lead:['안정적인 서비스 운영을 위해','리포트 배포 직후에는 접속을 제한합니다.'],caption:'이용 가능까지',unit:'초',note:'화면을 새로고침하지 말고 기다려 주세요.',ready:'기다려 주셔서 감사합니다'}
+      ja:{title:'まもなくご利用いただけます',lead:['サービスの安定稼働のため、','配信直後はアクセスを制限しております。'],heldLead:['サービスの安定稼働のため、','配信前後はアクセスを制限しております。'],caption:'ご案内まで',unit:'秒',note:'画面を更新せず、このままお待ちください。',ready:'お待たせいたしました'},
+      en:{title:'The viewer will be available shortly',lead:['To keep the service running smoothly,','access is limited immediately after report delivery.'],heldLead:['To keep the service running smoothly,','access is limited around report delivery.'],caption:'Available in',unit:'sec',note:'Please wait without refreshing this page.',ready:'Thank you for waiting'},
+      ko:{title:'잠시 후 이용하실 수 있습니다',lead:['안정적인 서비스 운영을 위해','리포트 배포 직후에는 접속을 제한합니다.'],heldLead:['안정적인 서비스 운영을 위해','리포트 배포 전후에는 접속을 제한합니다.'],caption:'이용 가능까지',unit:'초',note:'화면을 새로고침하지 말고 기다려 주세요.',ready:'기다려 주셔서 감사합니다'}
     };
     async function npsWaitBeforeProduction_(){
       if(!NPS_WAIT_ENABLED_)return;
@@ -1148,9 +1152,16 @@
       const fragment=document.getElementById('nps-wait-template').content.cloneNode(true),screen=fragment.querySelector('#nps-wait-screen');
       const lang=npsSelectedLanguage_||'ja',copy=NPS_WAIT_COPY_[lang]||NPS_WAIT_COPY_.ja;screen.lang=lang;
       const title=screen.querySelector('h1'),lead=screen.querySelector('.lead'),caption=screen.querySelector('.caption'),card=screen.querySelector('.queue'),number=screen.querySelector('.number strong'),unit=screen.querySelector('.number span'),fill=screen.querySelector('.fill'),note=screen.querySelector('.note');
-      title.textContent=copy.title;lead.replaceChildren(document.createTextNode(copy.lead[0]),document.createElement('br'),document.createTextNode(copy.lead[1]));caption.textContent=copy.caption;card.setAttribute('aria-label',copy.caption);unit.textContent=copy.unit;note.textContent=copy.note;
+      const message=npsWaitWindow_(now).held?copy.heldLead:copy.lead;
+      title.textContent=copy.title;lead.replaceChildren(document.createTextNode(message[0]),document.createElement('br'),document.createTextNode(message[1]));caption.textContent=copy.caption;card.setAttribute('aria-label',copy.caption);unit.textContent=copy.unit;note.textContent=copy.note;
       const duration=ticket.end-ticket.created;
-      function render(left){const value=String(Math.ceil(left/1000));if(number.textContent!==value)number.textContent=value;number.dataset.digits=value.length===1?'1':'2';fill.style.width=Math.max(0,Math.min(100,100*(1-left/duration)))+'%';}
+      function render(left){
+        const seconds=Math.ceil(left/1000),clock=seconds>=60;
+        const value=clock?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):String(seconds);
+        if(number.textContent!==value)number.textContent=value;
+        number.dataset.digits=clock?'clock':value.length===1?'1':'2';unit.hidden=clock;
+        fill.style.width=Math.max(0,Math.min(100,100*(1-left/duration)))+'%';
+      }
       render(Math.max(0,ticket.end-Date.now()));document.body.append(fragment);
       document.getElementById('spinner').style.display='none';document.getElementById('loader-box').style.display='none';
       await new Promise(resolve=>{
