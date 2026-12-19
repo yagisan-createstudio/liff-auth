@@ -142,10 +142,10 @@
 #nps-wait-screen .number strong{grid-column:2;justify-self:center;display:block;width:2ch;font-size:57px;font-weight:650;line-height:1.08;letter-spacing:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum" 1,"lnum" 1;white-space:nowrap}
 #nps-wait-screen .number span{grid-column:3;justify-self:start;margin-left:6px;white-space:nowrap;font-size:16px;font-weight:600}
 #nps-wait-screen .track{height:5px;border-radius:10px;background:#f3dce3;overflow:hidden}
-#nps-wait-screen .fill{height:100%;width:65%;background:#d65b83;border-radius:10px;position:relative;overflow:hidden}
+#nps-wait-screen .fill{height:100%;background:#d65b83;border-radius:10px;position:relative;overflow:hidden}
 #nps-wait-screen .fill:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff8,transparent);animation:nps-wait-shine 2.8s ease-in-out infinite;transform:translateX(-100%)}
 #nps-wait-screen .note{margin:0 auto;max-width:320px;font-size:12px;line-height:1.75;letter-spacing:.01em;color:var(--muted);text-wrap:balance}
-#nps-wait-screen .nps-wait-progress{width:0;transition:width .25s linear}
+#nps-wait-screen .nps-wait-progress{width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform}
 #nps-wait-screen .nps-wait-seconds{min-width:0;text-align:center}
 #nps-wait-screen .nps-wait-seconds[data-digits="1"]{width:1ch}
 @keyframes nps-wait-shine{0%,20%{transform:translateX(-100%)}80%,100%{transform:translateX(100%)}}
@@ -1153,6 +1153,34 @@
       const message=npsWaitWindow_(now).held?copy.heldLead:copy.lead;
       title.textContent=copy.title;lead.replaceChildren(document.createTextNode(message[0]),document.createElement('br'),document.createTextNode(message[1]));caption.textContent=copy.caption;card.setAttribute('aria-label',copy.caption);unit.textContent=copy.unit;note.textContent=copy.note;
       const duration=ticket.end-ticket.created;
+      // Animate the composited transform once per uninterrupted waiting period.
+      // The original wall-clock ticket remains the only source of truth.
+      let progressAnimation=null,progressSpan=0;
+      let canAnimateProgress=false;
+      try{canAnimateProgress=typeof fill.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;}catch(_){}
+      function progressTransform(left){
+        return 'scaleX('+Math.max(0,Math.min(1,1-left/duration))+')';
+      }
+      function resetProgress(left){
+        if(progressAnimation){try{progressAnimation.cancel();}catch(_){canAnimateProgress=false;}progressAnimation=null;}
+        const transform=progressTransform(left);
+        fill.style.transform=transform;
+        if(left<=0||document.hidden||!canAnimateProgress)return;
+        try{
+          progressSpan=left;
+          progressAnimation=fill.animate([{transform},{transform:'scaleX(1)'}],{duration:left,easing:'linear',fill:'forwards'});
+        }catch(_){canAnimateProgress=false;progressAnimation=null;}
+      }
+      function syncProgress(left,force){
+        if(force||left<=0||(document.hidden&&progressAnimation)){resetProgress(left);return;}
+        if(!progressAnimation){fill.style.transform=progressTransform(left);return;}
+        // A suspended or stalled WebView must catch up to the ticket's actual deadline.
+        try{
+          const elapsed=progressSpan-left,position=progressAnimation.currentTime,state=progressAnimation.playState;
+          if(state==='paused'||state==='idle'||state==='finished'||
+             (typeof position==='number'?Math.abs(position-elapsed)>350:elapsed>350))resetProgress(left);
+        }catch(_){canAnimateProgress=false;resetProgress(left);}
+      }
       function render(left){
         const seconds=Math.ceil(left/1000),minutes=seconds>=60;
         const value=String(minutes?Math.ceil(seconds/60):seconds);
@@ -1160,18 +1188,19 @@
         number.dataset.digits=value.length===1?'1':'2';
         const unitText=minutes?copy.minuteUnit:copy.unit;
         if(unit.textContent!==unitText)unit.textContent=unitText;
-        fill.style.width=Math.max(0,Math.min(100,100*(1-left/duration)))+'%';
       }
-      render(Math.max(0,ticket.end-Date.now()));document.body.append(fragment);
+      const initialLeft=Math.max(0,ticket.end-Date.now());
+      render(initialLeft);fill.style.transform=progressTransform(initialLeft);document.body.append(fragment);
       document.getElementById('spinner').style.display='none';document.getElementById('loader-box').style.display='none';
       await new Promise(resolve=>{
         let timer=0,done=false;
-        function tick(){if(done)return;const left=Math.max(0,ticket.end-Date.now());render(left);if(left>0)return;
-          done=true;clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('pageshow',tick);title.textContent=copy.ready;
+        function tick(force=false){if(done)return;const left=Math.max(0,ticket.end-Date.now());render(left);syncProgress(left,force);if(left>0)return;
+          done=true;clearInterval(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('pageshow',wake);title.textContent=copy.ready;
           if(document.hidden){resolve();return;}
           setTimeout(()=>screen.classList.add('nps-wait-leaving'),550);setTimeout(resolve,900);
         }
-        timer=setInterval(tick,100);document.addEventListener('visibilitychange',tick);window.addEventListener('pageshow',tick);tick();
+        function wake(){tick(true);}
+        timer=setInterval(tick,100);document.addEventListener('visibilitychange',wake);window.addEventListener('pageshow',wake);tick(true);
       });
     }
     let npsMainStarted_ = false;
