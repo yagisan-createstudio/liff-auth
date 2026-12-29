@@ -423,6 +423,63 @@
     /* Match the account-setup modal's content-driven height; retain viewport height limit. */
     #nps-maintenance-screen .nps-maintenance-dialog { min-height:0; }
     #nps-maintenance-screen #nps-notice-view .nps-closing { margin-top:10px; padding-top:0; }
+#production-loader.season {overflow:hidden}
+#production-loader.season .mid{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+#production-loader.season .greeting{width:100%;display:grid;justify-items:center;color:#412431}
+#production-loader.season h1,#production-loader.season p{font-weight:600;font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.012em}
+#production-loader.season h1{color:#861034;line-height:1.45;font-size:min(5.6vw,25px)}
+#production-loader.season p{margin-top:clamp(6px,1.45vh,12px);line-height:1.55;font-size:min(4.6vw,19px)}
+#production-loader.season .ribbon{width:100%;height:min(16.666667vw,12vh,84px);margin:clamp(5px,1.5vh,14px) 0}
+#production-loader.season.new .ribbon{height:min(18.095238vw,13vh,90px)}
+#production-loader.season .ribbon path{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1001 1001;animation:npsTie 1.4s .55s both}
+@keyframes npsTie{from{stroke-dashoffset:1001}to{stroke-dashoffset:0}}
+#production-loader.season .flower{position:absolute;pointer-events:none;animation:npsBloom .95s both;width:min(29vw,22vh,160px)}
+#production-loader.season.new .flower{width:min(36vw,25vh,175px)}
+#production-loader.season .tr{right:-4vw;top:-2vh}
+#production-loader.season .bl{left:-4vw;bottom:-2vh;rotate:180deg}
+#production-loader.season.archive .tr{width:min(69px,18vh);right:-9px;top:6px}
+#production-loader.season .bl.flower{width:min(32vw,22vh,calc(50vw - 98px));left:-6px;bottom:0}
+#production-loader.season .knot{animation:npsBloom .6s 1s both}
+@keyframes npsBloom{from{opacity:0}to{opacity:1}}
+#production-loader.season .production-launch-mark{width:min(60vw,34vh,225px)}
+#production-loader.season .nps-archive-launch-hint{max-width:400px}
+#production-loader.season .nps-language-picker:has(.nps-language-menu:not([hidden]))~.mid{opacity:.18}
+#production-loader.season.nps-c1-finish .greeting,#production-loader.season.nps-c1-finish #flowers{transition:opacity .32s;opacity:0}
+@media(max-height:480px){
+#production-loader.season .production-launch-mark{width:min(45vw,25vh)}
+#production-loader.season .ribbon{height:10vh;margin:1vh 0}
+#production-loader.season .flower,#production-loader.season.new .flower{max-width:17vh}
+}
+@media(max-height:390px) and (orientation:landscape){
+#production-loader.season .mid{display:grid;grid-template-columns:29% 71%;width:min(94vw,660px);justify-items:center}
+#production-loader.season .production-launch-mark{width:min(23vw,38vh)}
+#production-loader.season .greeting{padding:0 6px}
+#production-loader.season .ribbon{height:9vh}
+}
+@media(prefers-reduced-motion:reduce){#production-loader.season .mid *,#production-loader.season #flowers *{animation:none!important}}
+
+#production-loader.season .greeting{grid-template-columns:minmax(0,1fr);color:#861034}
+#production-loader.season .note{display:flow-root;width:100%;text-align:center}
+#production-loader.season .note{--title-size:min(calc(100vw * 21 / 390),25px)}
+#production-loader.season .note h1{font-size:var(--title-size)}
+#production-loader.season .note p{font-size:calc(var(--title-size) - 1px)}
+@media(max-height:480px){#production-loader.season .note{--title-size:min(calc(100vw * 21 / 390),5.2vh)}}
+@media(max-height:390px) and (orientation:landscape){#production-loader.season .note{--title-size:min(3.8vw,5.8vh)}}
+#production-loader.season .flower{max-width:min(23vw,17vh,106px);opacity:.75}
+#production-loader.season .tr{top:-1vh;right:-2vw}
+#production-loader.season .bl{max-height:65px;left:-1vw;bottom:-2px}
+#production-loader.season.archive .tr{right:-9px;top:5px}
+#production-loader.season .ribbon path{stroke-width:1.35}
+
+#production-loader.season .loader-text{display:none}
+@media(max-height:390px){#production-loader.season .flower{display:none}}
+#production-loader.season .note[lang=en]{--title-size:min(4.7vw,25px,5.2vh)}
+#production-loader.season .note[lang=en] :is(h1,p){font-family:Georgia,"Times New Roman",serif;letter-spacing:0;font-kerning:none;font-variant-ligatures:none}
+#production-loader.season .note[lang=ko] :is(h1,p){font-family:"AppleMyungjo","Batang","Noto Serif CJK KR",serif;word-break:keep-all}
+#production-loader.season .note .glyph{font:inherit;letter-spacing:inherit;position:relative}
+#production-loader.season .note .typing::after{content:"";position:absolute;left:100%;top:.09em;width:1.5px;height:1em;background:currentColor;pointer-events:none}
+#production-loader.season.nps-c1-finish .glyph::after{display:none}
+
   </style>
 </head>
 <body>
@@ -700,14 +757,128 @@
       const label=document.getElementById('nps-production-status');
       if(label)label.textContent=NPS_LANGUAGE_TEXT_[npsSelectedLanguage_||'ja'][npsProductionStatusKey_];
     }
+function npsHolidayMode_(date,now=Date.now()){
+  // 日本時間。表示だけを切り替え、レポートの閲覧可否は既存の判定に従う。
+  if(now < Date.parse('2026-12-30T00:00:00+09:00') || now >= Date.parse('2027-01-03T00:00:00+09:00'))return ''
+  if(now < Date.parse('2027-01-01T00:00:00+09:00'))return date==='20261230'?'end':''
+  return (date==='20261230'||date==='20270102')?'new':''
+}
+function npsHolidayStart_(mode,arch){
+ const root=document.getElementById('production-loader')
+ const ny=mode==='new'
+ const logo=root.querySelector('.production-launch-mark')
+ const mid=document.createElement('div')
+ mid.className='mid'
+ const flowers=document.createElement('div')
+ flowers.id='flowers'
+ flowers.setAttribute('aria-hidden','true')
+ const greeting=document.createElement('div')
+ greeting.className='greeting'
+ logo.before(flowers,mid)
+ mid.append(logo,greeting)
+ root.classList.add('season')
+ if(arch)root.classList.add('archive')
+ if(ny)root.classList.add('new')
+const flower='<svg class="flower X" viewBox="0 0 150 150" aria-hidden="true">'+[[80,54,1,'#ae1943'],[36,28,.54,'#e5b76d'],[108,108,.54,'#db7681']].map(([x,y,s,c])=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+[0,72,144,216,288].map(r=>'<ellipse transform="rotate('+r+')" cy="-21" rx="16" ry="20" fill="'+c+'"/><path transform="rotate('+r+')" d="M0 0 V-16" stroke="white"/><circle transform="rotate('+r+')" cy="-16" r="2" fill="white"/>').join('')+'<circle r="6" fill="#f4d791"/></g>').join('')+'<g fill="#cf9a4c"><circle cx="44" cy="95" r="3"/><circle cx="27" cy="83" r="2"/><circle cx="19" cy="99" r="4"/></g></svg>'
+const ribbon='<svg class="ribbon" preserveAspectRatio="none" viewBox="0 0 420 70" aria-hidden="true">'+['#a8173c','#e8b55e','#bb123f'].map((c,i)=>'<path pathLength="1000" transform="translate(0 '+(i*3-3)+')" stroke="'+c+'" d="M-2 35 H170 C222 35 225 2 247 9 C277 19 225 60 210 35 C195 10 150 2 166 28 C189 65 209 35 250 35 H422"/>').join('')+'</svg>'
+
+
+const rose=flower.replace('#ae1943','#cc4975').replace('#e5b76d','#fffafa').replace('#db7681','#ee93ac').replace('#cf9a4c','#d19469')
+const pinkRibbon=ribbon.replace('#a8173c','#b80946').replace('#e8b55e','#fff').replace('#bb123f','#dc688a')
+const festive=rose.replace('#cc4975','#b80946').replace('#ee93ac','#d89a40').replace('</svg>','<g transform="translate(31 114) scale(.3)"><g fill="#fffaf8">'+[0,72,144,216,288].map(r=>'<circle transform="rotate('+r+')" cy="-21" r="17"/>').join('')+'</g><circle r="8" fill="#cb9143"/></g></svg>')
+const gold='<svg class="ribbon" preserveAspectRatio="none" viewBox="0 0 420 76" aria-hidden="true">'+['#ac1044','#fff','#c78931'].map((c,i)=>'<path pathLength="1000" stroke="'+c+'" transform="translate(0 '+(i*3-3)+')" d="M-2 38 H170 C204 38 211 10 233 10 C259 10 238 48 210 38 C182 28 161 66 187 66 C209 66 216 38 250 38 H422"/><path pathLength="1000" stroke="'+c+'" transform="translate(0 '+(i*3-3)+')" d="M-2 38 H170 C204 38 211 66 233 66 C259 66 238 28 210 38 C182 48 161 10 187 10 C209 10 216 38 250 38 H422"/>').join('')+'<g class="knot" transform="translate(210 38)">'+[0,72,144,216,288].map(r=>'<circle transform="rotate('+r+')" cy="-8" r="6.5" fill="#b80946" stroke="#ffe5af"/>').join('')+'<circle fill="#ffda89" r="4"/></g></svg>'
+
+ const motif=ny?festive:rose
+ document.querySelector('#flowers').innerHTML=motif.replace(' X',' tr')+motif.replace(' X',' bl')
+ document.querySelector('.greeting').innerHTML=(ny?gold:pinkRibbon)+'<div class="note"><h1></h1><p></p></div>'
+const greetings={
+ ja:[['2026年もお疲れさまでした','よいお年をお迎えください'],['あけましておめでとうございます','本年もよろしくお願いいたします']],
+ en:[['Thank you for a wonderful 2026','Wishing you a happy New Year!'],['Happy New Year!','Here’s to another great year together']],
+ ko:[['2026년 한 해 고생 많으셨습니다','따뜻한 연말 보내세요'],['새해 복 많이 받으세요','올해도 잘 부탁드립니다']]
+}
+let jobs=[]
+function renderGreeting(lang){
+ const note=document.querySelector('.note')
+ if(note.lang===lang)return
+ const first=!note.lang
+ jobs.forEach(id=>clearTimeout(id))
+ jobs=[]
+ const later=(fn,ms)=>jobs.push(setTimeout(fn,ms))
+ note.lang=lang
+ const lines=Array.from(note.children)
+ const full=greetings[lang][ny?1:0]
+ lines.forEach((line,i)=>{line.textContent=full[i];line.setAttribute('aria-label',full[i])})
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const restore=()=>lines.forEach((line,i)=>line.textContent=full[i])
+   let at=first?700:60, last=null
+   later(restore,5500)
+   lines.forEach((line,row)=>{
+     const chars=Array.from(full[row])
+     line.setAttribute('aria-label',full[row])
+     line.replaceChildren(...chars.map((ch,i)=>{
+       const glyph=document.createElement('span')
+       glyph.className='glyph'
+       glyph.textContent=ch
+       glyph.style.visibility='hidden'
+       later(()=>{
+         if(last) last.classList.remove('typing')
+         glyph.style.visibility='visible'
+         glyph.classList.add('typing')
+         last=glyph
+       },at)
+       at+=i===chars.length-1?(row===0?300:370):(lang==='en'?40:ch===' '?42:/[0-9]/.test(ch)?68:94)
+       return glyph
+     }))
+   })
+   for(const delay of [0,200,400,600]){
+     later(()=>last?.classList.toggle('typing'),at+delay)
+   }
+   later(restore,at+800)
+ }
+}
+function adjustLayout(){
+ const box=s=>document.querySelector(s)?.getBoundingClientRect()
+ const top=Math.max(box('.nps-language-trigger').bottom,box('.nps-archive-launch-hint')?.bottom||0)+6
+ const bottom=(box('.nps-store-toast')?.top??innerHeight)-18
+ const mid=document.querySelector('.mid')
+ mid.style.transform='none'
+ const rect=mid.getBoundingClientRect(),scale=Math.min(1,(bottom-top)/rect.height)
+ const center=Math.max(top+rect.height*scale/2,Math.min(innerHeight/2,bottom-rect.height*scale/2))
+ mid.style.transform='translateY('+(center-innerHeight/2)+'px) scale('+scale+')'
+ const bl=document.querySelector('.bl')
+ if(bl)bl.style.maxWidth=Math.max(0,(box('.nps-store-toast')?.left??0)-4)+'px'
+ const tr=document.querySelector('.tr')
+ if(tr&&arch)tr.style.maxWidth=Math.max(0,innerWidth-box('.nps-archive-launch-hint').right)+'px'
+}
+
+ const observer=window.ResizeObserver?new ResizeObserver(adjustLayout):null
+ const hint=root.querySelector('.nps-archive-launch-hint')
+ root.setHolidayLanguage=lang=>{
+   if(hint)hint.textContent=({ja:'アーカイブ閲覧モード',en:'Archive mode',ko:'아카이브 모드'})[lang]+' · '+archiveDateRaw_.replace(/^(....)(..)(..)$/, '$1/$2/$3')
+   renderGreeting(lang)
+   adjustLayout()
+ }
+ root.stopHoliday=()=>{
+   jobs.forEach(id=>clearTimeout(id))
+   observer?.disconnect()
+   window.removeEventListener('resize',adjustLayout)
+   delete root.setHolidayLanguage
+ }
+ root.querySelectorAll('.mid,.nps-archive-launch-hint,.nps-store-toast').forEach(n=>observer?.observe(n))
+ window.addEventListener('resize',adjustLayout)
+ npsApplyLanguagePreference_()
+}
+
     function npsApplyLanguagePreference_(){
-      const language=npsSelectedLanguage_;
+      const seasonal=document.getElementById('production-loader')?.setHolidayLanguage;
+      const language=npsSelectedLanguage_||(seasonal?'ja':null);
       const picker=document.querySelector('.nps-language-picker');
       if(!picker)return;
       const trigger=picker.querySelector('.nps-language-trigger');
       const menu=picker.querySelector('.nps-language-menu');
       const options=picker.querySelectorAll('.nps-language-option');
       const chosen=language||'ja';
+      if(seasonal)seasonal(chosen);
       const triggerLabel=chosen==='ja'?'表示言語：日本語を選択':chosen==='en'?'Display language: English':'표시 언어: 한국어';
       trigger.setAttribute('aria-label',triggerLabel);
       trigger.setAttribute('title',triggerLabel);
@@ -1019,6 +1190,7 @@
       npsC1PdfWaitTimer_=null;
       const loader=document.getElementById('production-loader');
       if(!loader)return;
+      loader.stopHoliday?.();
       loader.classList.add('nps-c1-finish');
       setTimeout(function(){loader.remove();},680);
     }
@@ -1266,6 +1438,11 @@
         const status = document.getElementById('nps-production-status');
         if (status) npsSetProductionStatus_('archive');
       }
+      const holiday=npsHolidayMode_(archiveDateRaw_);
+      if(holiday){
+        try{npsHolidayStart_(holiday,dateState==='archive');}
+        catch(err){console.warn('季節演出を省略',err);const root=document.getElementById('production-loader');root?.stopHoliday?.();root?.querySelector('#flowers')?.remove();root?.querySelector('.greeting')?.remove();root?.classList.remove('season');}
+      }
       npsProductionDiagnostic_ = getQueryParam('diagnostic') === '1';
       if (npsProductionDiagnostic_) npsProductionTiming_ = {started:0};
       npsProductionSetStage_('LIFFを初期化中');
@@ -1370,6 +1547,7 @@
     function npsProductionError_(code, message){
       clearTimeout(npsC1PdfWaitTimer_);
       npsC1PdfWaitTimer_=null;
+      document.getElementById('production-loader')?.stopHoliday?.();
       document.getElementById('production-loader')?.remove();
       npsLineCredential_='';
       if (npsViewerFrame_) npsViewerFrame_.remove();
