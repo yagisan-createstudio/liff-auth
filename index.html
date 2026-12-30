@@ -480,7 +480,28 @@
 #production-loader.season .note .typing::after{content:"";position:absolute;left:100%;top:.09em;width:1.5px;height:1em;background:currentColor;pointer-events:none}
 #production-loader.season.nps-c1-finish .glyph::after{display:none}
 
-  </style>
+  
+/* Approved year-end / New Year artwork. These rules only affect the seasonal splash. */
+#production-loader.season{background:radial-gradient(ellipse 85% 48% at 0 4%,#f9d6df7a 0%,#f9d6df3b 75%,transparent 76%),radial-gradient(ellipse 90% 50% at 100% 100%,#f8d5dd82 0%,#fbe1e882 74%,transparent 75%),linear-gradient(160deg,#fce7eb,#fff2f3 54%,#fce6eb)}
+#production-loader.season .mid{display:flex;flex-direction:column;width:100%}
+#production-loader.season .mid .production-launch-mark{width:calc(min(53vw,33vh,260px) * .7);margin-bottom:min(9vh,15vw,72px)}
+#production-loader.season .mid .ribbon{width:min(54vw,265px);height:auto;margin:min(4.2vh,7vw,34px) 0 0}
+#production-loader.season .note :is(h1,p){font-size:var(--title-size);font-weight:600;line-height:1.8;margin:0;white-space:pre;letter-spacing:.04em;color:#84213f}
+#production-loader.season.new .note p{margin-top:min(2.5vh,1em)}
+#production-loader.season .note[lang=en] :is(h1,p){letter-spacing:0}
+#production-loader.season .note[lang=en] p{white-space:pre-line;max-width:90%;margin-inline:auto}
+#production-loader.season .mid .greeting{padding:0}
+#production-loader.season .flower.tr{top:3.5%;right:-1%;width:26vw;max-width:min(21vw,14vh,112px)}
+#production-loader.season .flower.bl{bottom:7%;left:-2%;width:26vw;max-height:17vh;max-width:min(21vw,14vh,112px)}
+#production-loader.season .nps-archive-launch-hint{left:70px;right:62px;width:auto;max-width:400px}
+@media(orientation:landscape) and (max-height:510px){
+ #production-loader.season .mid{display:grid;grid-template-columns:32% 68%;width:min(95vw,760px)}
+ #production-loader.season .mid .production-launch-mark{width:63%;margin:0}
+ #production-loader.season .mid .ribbon{width:29vw;margin-top:3vh}
+ #production-loader.season .mid .note{--title-size:min(3.1vw,5.8vh)}
+}
+
+</style>
 </head>
 <body>
   <template id="nps-store-error-template">
@@ -779,22 +800,18 @@ function npsHolidayStart_(mode,arch){
  root.classList.add('season')
  if(arch)root.classList.add('archive')
  if(ny)root.classList.add('new')
-const flower='<svg class="flower X" viewBox="0 0 150 150" aria-hidden="true">'+[[80,54,1,'#ae1943'],[36,28,.54,'#e5b76d'],[108,108,.54,'#db7681']].map(([x,y,s,c])=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+[0,72,144,216,288].map(r=>'<ellipse transform="rotate('+r+')" cy="-21" rx="16" ry="20" fill="'+c+'"/><path transform="rotate('+r+')" d="M0 0 V-16" stroke="white"/><circle transform="rotate('+r+')" cy="-16" r="2" fill="white"/>').join('')+'<circle r="6" fill="#f4d791"/></g>').join('')+'<g fill="#cf9a4c"><circle cx="44" cy="95" r="3"/><circle cx="27" cy="83" r="2"/><circle cx="19" cy="99" r="4"/></g></svg>'
-const ribbon='<svg class="ribbon" preserveAspectRatio="none" viewBox="0 0 420 70" aria-hidden="true">'+['#a8173c','#e8b55e','#bb123f'].map((c,i)=>'<path pathLength="1000" transform="translate(0 '+(i*3-3)+')" stroke="'+c+'" d="M-2 35 H170 C222 35 225 2 247 9 C277 19 225 60 210 35 C195 10 150 2 166 28 C189 65 209 35 250 35 H422"/>').join('')+'</svg>'
-
-
-const rose=flower.replace('#ae1943','#cc4975').replace('#e5b76d','#fffafa').replace('#db7681','#ee93ac').replace('#cf9a4c','#d19469')
-const pinkRibbon=ribbon.replace('#a8173c','#b80946').replace('#e8b55e','#fff').replace('#bb123f','#dc688a')
-const festive=rose.replace('#cc4975','#b80946').replace('#ee93ac','#d89a40').replace('</svg>','<g transform="translate(31 114) scale(.3)"><g fill="#fffaf8">'+[0,72,144,216,288].map(r=>'<circle transform="rotate('+r+')" cy="-21" r="17"/>').join('')+'</g><circle r="8" fill="#cb9143"/></g></svg>')
+ logo.setAttribute('viewBox','12 5 440 98')
+ logo.querySelector('.viewer-word').setAttribute('transform','translate(219 -57)')
 const gold='<svg class="ribbon" preserveAspectRatio="none" viewBox="0 0 420 76" aria-hidden="true">'+['#ac1044','#fff','#c78931'].map((c,i)=>'<path pathLength="1000" stroke="'+c+'" transform="translate(0 '+(i*3-3)+')" d="M-2 38 H170 C204 38 211 10 233 10 C259 10 238 48 210 38 C182 28 161 66 187 66 C209 66 216 38 250 38 H422"/><path pathLength="1000" stroke="'+c+'" transform="translate(0 '+(i*3-3)+')" d="M-2 38 H170 C204 38 211 66 233 66 C259 66 238 28 210 38 C182 48 161 10 187 10 C209 10 216 38 250 38 H422"/>').join('')+'<g class="knot" transform="translate(210 38)">'+[0,72,144,216,288].map(r=>'<circle transform="rotate('+r+')" cy="-8" r="6.5" fill="#b80946" stroke="#ffe5af"/>').join('')+'<circle fill="#ffda89" r="4"/></g></svg>'
-
- const motif=ny?festive:rose
+ const petal=(x,y,r,color)=>'<g transform="translate('+x+' '+y+') scale('+r+')"><g fill="'+color+'">'+[0,72,144,216,288].map(t=>'<circle transform="rotate('+t+')" cy="-21" r="20"/>').join('')+'</g><circle r="6.6" fill="#ffdb85"/></g>'
+ const motif='<svg class="flower X" viewBox="0 0 135 114"><path d="M142 12L89 57" stroke="#9b5969" stroke-width="4"/>'+petal(84,54,1,ny?'#b30740':'#b60749')+petal(33,46,.62,ny?'#edb65b':'#f5acb6')+'<g fill="#d7a362"><circle cx="20" cy="77" r="2.5"/><circle cx="47" cy="100" r="2.7"/><circle cx="4" cy="44" r="2"/></g></svg>'
  document.querySelector('#flowers').innerHTML=motif.replace(' X',' tr')+motif.replace(' X',' bl')
- document.querySelector('.greeting').innerHTML=(ny?gold:pinkRibbon)+'<div class="note"><h1></h1><p></p></div>'
+ const cord=ny?gold:'<svg class="ribbon" viewBox="0 0 310 80" aria-hidden="true">'+['#b83361','#f3a3b6','#ce557b'].map((c,i)=>'<path pathLength="1000" transform="translate(0 '+(i*2-2)+')" stroke="'+c+'" d="M0 47H88C130 47 144 7 177 7C204 7 216 47 168 47H99C59 47 65 10 94 25C111 34 150 74 187 56C213 43 234 10 254 31C273 54 224 76 203 45C163 -13 138 33 112 53C79 77 61 32 76 27C102 16 119 76 153 74C184 72 203 47 228 47H310"/>').join('')+'</svg>'
+ document.querySelector('.greeting').innerHTML='<div class="note"><h1></h1><p></p></div>'+cord
 const greetings={
- ja:[['2026年もお疲れさまでした','よいお年をお迎えください'],['あけましておめでとうございます','本年もよろしくお願いいたします']],
- en:[['Thank you for a wonderful 2026','Wishing you a happy New Year!'],['Happy New Year!','Here’s to another great year together']],
- ko:[['2026년 한 해 고생 많으셨습니다','따뜻한 연말 보내세요'],['새해 복 많이 받으세요','올해도 잘 부탁드립니다']]
+ ja:[['2026年も\nお疲れさまでした','よいお年をお迎えください'],['謹賀新年\n2027','皆さまにとって\nよい一年になりますように']],
+ en:[['Thank you for a\nwonderful 2026','Wishing you a happy New Year!'],['Happy New Year!\n2027','Wishing you all\na wonderful year ahead']],
+ ko:[['2026년 한 해\n고생 많으셨습니다','따뜻한 연말 보내세요'],['새해 복 많이 받으세요\n2027','모두에게 행복한\n한 해가 되길 바랍니다']]
 }
 let jobs=[]
 // PDFが先に描画された場合は、最後のカーソル点滅まで終了処理を保留する。
@@ -858,13 +875,13 @@ function adjustLayout(){
  const bottom=(box('.nps-store-toast')?.top??innerHeight)-18
  const mid=document.querySelector('.mid')
  mid.style.transform='none'
- const rect=mid.getBoundingClientRect(),scale=Math.min(1,(bottom-top)/rect.height)
+ const rect=mid.getBoundingClientRect(),scale=Math.min(1,Math.max(.1,(bottom-top)/Math.max(1,rect.height)))
  const center=Math.max(top+rect.height*scale/2,Math.min(innerHeight/2,bottom-rect.height*scale/2))
  mid.style.transform='translateY('+(center-innerHeight/2)+'px) scale('+scale+')'
  const bl=document.querySelector('.bl')
- if(bl)bl.style.maxWidth=Math.max(0,(box('.nps-store-toast')?.left??0)-4)+'px'
+ if(bl){bl.style.bottom=Math.max(0,innerHeight-bottom-4)+'px';}
  const tr=document.querySelector('.tr')
- if(tr&&arch)tr.style.maxWidth=Math.max(0,innerWidth-box('.nps-archive-launch-hint').right)+'px'
+ if(tr&&arch&&box('.nps-archive-launch-hint'))tr.style.maxWidth=Math.max(0,Math.min(innerWidth*.21,innerHeight*.14,112,innerWidth-box('.nps-archive-launch-hint').right))+'px'
 }
 
  const observer=window.ResizeObserver?new ResizeObserver(adjustLayout):null
@@ -1773,5 +1790,3 @@ function adjustLayout(){
   </script>
 </body>
 </html>
-
-
