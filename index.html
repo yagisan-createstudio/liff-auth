@@ -1295,8 +1295,12 @@ function adjustLayout(){
 
     // Gateway-only scheduled hold and admission jitter; not authorization or strict concurrency control.
     const NPS_WAIT_KEY_='nps-gateway-admission-v1',NPS_WAIT_ENABLED_=true;
+    // 年末年始の待合室停止。2027/01/03 00:00 JSTから従来の待機制御を自動再開。
+    const NPS_WAIT_RESUME_AT_=Date.parse('2027-01-03T00:00:00+09:00');
+    function npsWaitEnabledAt_(now){return NPS_WAIT_ENABLED_&&now>=NPS_WAIT_RESUME_AT_;}
     let npsWaitTicket_=null,npsWaitStorage_=null;
     function npsWaitWindow_(now){
+      if(!npsWaitEnabledAt_(now))return null;
       const jst=new Date(now+9*3600000);
       const day=Date.UTC(jst.getUTCFullYear(),jst.getUTCMonth(),jst.getUTCDate())-9*3600000;
       const start=day+(22*60+15)*60000,delivery=day+(22*60+30)*60000,release=delivery+30000,end=day+23*3600000;
@@ -1338,7 +1342,7 @@ function adjustLayout(){
       ko:{title:'잠시 후 이용하실 수 있습니다',lead:['안정적인 서비스 운영을 위해','리포트 배포 직후에는 접속을 제한합니다.'],heldLead:['안정적인 서비스 운영을 위해','리포트 배포 전후에는 접속을 제한합니다.'],caption:'이용 가능까지',unit:'초',minuteUnit:'분',note:'화면을 새로고침하지 말고 기다려 주세요.',ready:'기다려 주셔서 감사합니다'}
     };
     async function npsWaitBeforeProduction_(){
-      if(!NPS_WAIT_ENABLED_)return;
+      if(!npsWaitEnabledAt_(Date.now()))return;
       npsWaitStorage_=npsWaitStorageSelect_();
       const now=Date.now(),ticket=npsWaitAcquire_(now,npsWaitStorage_);npsWaitTicket_=ticket;
       if(!ticket||ticket.end<=now)return;
