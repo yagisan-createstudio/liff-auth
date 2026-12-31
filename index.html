@@ -1060,13 +1060,15 @@ function adjustLayout(){
       parts.forEach(part => { tokyo[part.type] = Number(part.value); });
       const today = Date.UTC(tokyo.year, tokyo.month - 1, tokyo.day);
       const elapsed = (today - target.getTime()) / 86400000;
-      if (elapsed < 0 || elapsed >= 7) return 'rejected';
+      if (elapsed < 0) return 'future';
+      if (elapsed >= 7) return 'rejected';
       return elapsed > 1 || (elapsed === 1 && tokyo.hour >= 15) ? 'archive' : 'normal';
     }
 
     // Reject dates before LIFF init. The server still enforces the viewing period.
     function npsArchiveEntryCheck_(dateState) {
-      if (dateState !== 'rejected') return true;
+      const future = dateState === 'future';
+      if (!future && dateState !== 'rejected') return true;
       const spinner = document.getElementById('spinner');
       const loader = document.getElementById('loader-box');
       const error = document.getElementById('err-text');
@@ -1074,18 +1076,23 @@ function adjustLayout(){
       if (loader) loader.style.display = 'none';
       if (error) error.style.display = 'none';
       const notice = document.createElement('section');
-      notice.id = 'nps-archive-expired-notice';
+      notice.id = future ? 'nps-future-date-notice' : 'nps-archive-expired-notice';
       notice.setAttribute('role', 'status');
       notice.style.cssText = 'width:min(100%,440px);padding:24px 16px;text-align:center;';
       const icon = document.createElement('span');
       icon.setAttribute('aria-hidden', 'true');
       icon.style.cssText = 'display:inline-grid;place-items:center;width:24px;height:24px;border:2px solid currentColor;border-radius:50%;color:#595959;font-size:15px;font-weight:700;line-height:1;margin-bottom:14px;';
-      icon.textContent = 'i';
+      if (future) {
+        icon.style.cssText = 'display:inline-grid;place-items:center;width:28px;height:28px;color:#595959;margin-bottom:14px;';
+        icon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01M16 17h.01" stroke-width="2.3"/></svg>';
+      } else {
+        icon.textContent = 'i';
+      }
       const title = document.createElement('h1');
-      title.textContent = 'アーカイブの閲覧期間外です';
+      title.textContent = future ? 'レポートはまだ公開されていません' : 'アーカイブの閲覧期間外です';
       title.style.cssText = 'font-size:clamp(16px,5vw,22px);line-height:1.5;font-weight:700;color:#171717;margin:0 0 10px;';
       const description = document.createElement('p');
-      description.textContent = 'このレポートは閲覧対象期間外です。\n閲覧可能な期間については、\n配信メッセージをご確認ください。';
+      description.textContent = future ? '対象日以降にご確認ください。' : 'このレポートは閲覧対象期間外です。\n閲覧可能な期間については、\n配信メッセージをご確認ください。';
       description.style.cssText = 'font-size:14px;line-height:1.85;color:#595959;white-space:pre-line;';
       notice.append(icon, title, description);
       document.body.appendChild(notice);
