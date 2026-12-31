@@ -1114,8 +1114,8 @@ function adjustLayout(){
           list.append(label, value);
         }
         const note = document.createElement('p');
-        note.textContent = '受信状況により公開時間は前後します。';
-        note.style.cssText = 'color:#70706d;font-size:12px;line-height:1.6;margin:12px 0 0;overflow-wrap:anywhere;';
+        note.textContent = '※受信状況により公開時間は前後します。';
+        note.style.cssText = 'color:#70706d;font-size:12px;line-height:1.6;margin:12px 0 0;overflow-wrap:anywhere;text-align:center;';
         schedule.append(heading, list, note);
         notice.append(icon, title, schedule);
       } else {
