@@ -475,15 +475,10 @@
 #production-loader .loader-text{display:none}
 #production-loader .nps-launch-brand{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:14px}
 #production-loader .nps-launch-progress{width:min(40vw,156px);height:2px;flex:none;margin:5px 0;background:#b8094621;border-radius:2px;overflow:hidden}
-#production-loader .nps-launch-progress::after{content:"";display:block;height:100%;background:#b80946;border-radius:inherit;transform-origin:left;transform:scaleX(var(--nps-progress,.05));transition:transform .85s cubic-bezier(.22,.60,.30,1)}
-/* 実際に到達した工程まで、後半をゆっくり伸ばす。未到達の工程には進めない。 */
-#production-loader .nps-launch-progress[aria-valuenow="30"]::after,#production-loader .nps-launch-progress[aria-valuenow="50"]::after{transition-duration:1.9s}
-#production-loader .nps-launch-progress[aria-valuenow="65"]::after{transition-duration:3.6s}
-#production-loader .nps-launch-progress[aria-valuenow="75"]::after{transition-duration:1.3s}
-#production-loader .nps-launch-progress[aria-valuenow="85"]::after{transition-duration:1.1s}
-#production-loader .nps-launch-progress[aria-valuenow="92"]::after{transition-duration:1.1s}
-#production-loader .nps-launch-progress[aria-valuenow="100"]::after{transition-duration:.18s}
-#production-loader.nps-c1-finish .nps-launch-progress{opacity:0;transition:opacity .16s .18s}
+#production-loader .nps-launch-progress::after{content:"";display:block;height:100%;background:#b80946;border-radius:inherit;transform-origin:left;transform:scaleX(var(--nps-progress,.05));transition:transform var(--nps-progress-duration,.48s) cubic-bezier(.25,.5,.35,1)}
+/* 工程通知に追従し、終了時は既存の終了演出の中で100%に到達する。待機時間は追加しない。 */
+#production-loader .nps-launch-progress[aria-valuenow="100"]{--nps-progress-duration:.34s}
+#production-loader.nps-c1-finish .nps-launch-progress{opacity:0;transition:opacity .16s .34s}
 #production-loader.season .nps-launch-brand{gap:8px;margin-bottom:min(6vh,10vw,48px)}
 #production-loader.season .nps-launch-progress{width:min(30vw,132px)}
 @media(orientation:landscape) and (max-height:510px){
