@@ -477,6 +477,7 @@
 #production-loader .nps-launch-progress{width:min(40vw,156px);height:2px;flex:none;margin:5px 0;background:#b8094621;border-radius:2px;overflow:hidden}
 #production-loader .nps-launch-progress::after{content:"";display:block;height:100%;background:#b80946;border-radius:inherit;transform-origin:left;transform:scaleX(var(--nps-progress,.05));transition:transform var(--nps-progress-duration,.48s) cubic-bezier(.25,.5,.35,1)}
 /* 工程通知に追従し、終了時は既存の終了演出の中で100%に到達する。待機時間は追加しない。 */
+#production-loader .nps-launch-progress[aria-valuenow="65"]{--nps-progress-duration:1.05s}
 #production-loader .nps-launch-progress[aria-valuenow="100"]{--nps-progress-duration:.34s}
 #production-loader.nps-c1-finish .nps-launch-progress{opacity:0;transition:opacity .16s .34s}
 #production-loader.season .nps-launch-brand{gap:8px;margin-bottom:min(6vh,10vw,48px)}
@@ -1312,15 +1313,15 @@ function adjustLayout(){
       }
       if(m.type==='nps-viewer-auth-check-v1'&&!npsC1Completed_){
         const label=document.getElementById('nps-production-status');
-        npsAdvanceLaunch_(65);
+        npsAdvanceLaunch_(85);
         if(label)npsSetProductionStatus_('account');
       // RC27.6: 同じ送信元・challengeの確認を通った通知だけ工程に反映する。
       }else if(m.type==='nps-viewer-auth-complete-v1'){
-        npsAdvanceLaunch_(75);
+        npsAdvanceLaunch_(90);
       }else if(m.type==='nps-viewer-pdf-received-v1'){
-        npsAdvanceLaunch_(85);
+        npsAdvanceLaunch_(94);
       }else if(m.type==='nps-viewer-pdf-render-start-v1'){
-        npsAdvanceLaunch_(92);
+        npsAdvanceLaunch_(97);
       }else if(m.type==='nps-viewer-initial-pdf-ready-v1'){
         npsAdvanceLaunch_(100);
         npsWaitClearSuccess_();
@@ -1347,7 +1348,7 @@ function adjustLayout(){
       if(first){
         // Reveal the Viewer if its initial PDF notification never arrives.
         if(document.getElementById('production-loader')){
-          npsAdvanceLaunch_(50);
+          npsAdvanceLaunch_(80);
           npsC1PdfWaitTimer_=setTimeout(()=>npsC1FinishLoader_('接続準備から20秒以内にPDF通知なし'),20000);
         }
         if(npsXDiagnostic_)npsXShowStatus_('Xの画面との接続を確認しました（LINE認証は未実施）',true);
@@ -1582,7 +1583,7 @@ function adjustLayout(){
         }finally{
           clearTimeout(initTimer);
         }
-        npsAdvanceLaunch_(15);
+        npsAdvanceLaunch_(18);
         if (npsProductionTiming_) npsProductionTiming_.liffEnded = npsProductionNow_();
         if (needsLegacyStore) {
           const store = getStoreRequest_(window.location);
@@ -1621,7 +1622,7 @@ function adjustLayout(){
         const credential = liff.getAccessToken();
         if (!credential) throw new Error('LINE認証情報を取得できませんでした。LINEから開き直してください。');
         npsLineCredential_ = credential;
-        npsAdvanceLaunch_(20);
+        npsAdvanceLaunch_(32);
         failureCode='VIEWER-02';
         failureMessage='ビューアーを開けませんでした。';
 
@@ -1647,7 +1648,7 @@ function adjustLayout(){
         const startupLabel=document.getElementById('nps-production-status');
         if(startupLabel)npsSetProductionStatus_('viewer');
         document.body.append(npsViewerFrame_);
-        npsAdvanceLaunch_(30);
+        npsAdvanceLaunch_(65);
         npsXWaitTimer_ = setTimeout(function(){
           if (npsPendingReceiver_) return;
           npsProductionError_('VIEWER-01', 'ビューアーから接続準備の通知が届きませんでした。');
