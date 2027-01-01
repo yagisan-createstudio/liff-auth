@@ -479,6 +479,9 @@
 /* 実際に到達した工程まで、後半をゆっくり伸ばす。未到達の工程には進めない。 */
 #production-loader .nps-launch-progress[aria-valuenow="30"]::after,#production-loader .nps-launch-progress[aria-valuenow="50"]::after{transition-duration:1.9s}
 #production-loader .nps-launch-progress[aria-valuenow="65"]::after{transition-duration:3.6s}
+#production-loader .nps-launch-progress[aria-valuenow="75"]::after{transition-duration:1.3s}
+#production-loader .nps-launch-progress[aria-valuenow="85"]::after{transition-duration:1.1s}
+#production-loader .nps-launch-progress[aria-valuenow="92"]::after{transition-duration:1.1s}
 #production-loader .nps-launch-progress[aria-valuenow="100"]::after{transition-duration:.18s}
 #production-loader.nps-c1-finish .nps-launch-progress{opacity:0;transition:opacity .16s .18s}
 #production-loader.season .nps-launch-brand{gap:8px;margin-bottom:min(6vh,10vw,48px)}
@@ -1316,6 +1319,13 @@ function adjustLayout(){
         const label=document.getElementById('nps-production-status');
         npsAdvanceLaunch_(65);
         if(label)npsSetProductionStatus_('account');
+      // RC27.6: 同じ送信元・challengeの確認を通った通知だけ工程に反映する。
+      }else if(m.type==='nps-viewer-auth-complete-v1'){
+        npsAdvanceLaunch_(75);
+      }else if(m.type==='nps-viewer-pdf-received-v1'){
+        npsAdvanceLaunch_(85);
+      }else if(m.type==='nps-viewer-pdf-render-start-v1'){
+        npsAdvanceLaunch_(92);
       }else if(m.type==='nps-viewer-initial-pdf-ready-v1'){
         npsAdvanceLaunch_(100);
         npsWaitClearSuccess_();
@@ -1564,6 +1574,8 @@ function adjustLayout(){
       npsProductionSetStage_('LIFFを初期化中');
       let failureCode='LIFF-01';
       let failureMessage='LINEの初期化が完了しませんでした。';
+      // LIFF SDK がURLを書き換える前に、元の有効なミール指定を保持する。
+      const entryMeal276_=String(getQueryParam('meal')||'').toUpperCase();
       try {
         if (npsProductionTiming_) npsProductionTiming_.liffStarted = npsProductionNow_();
         let initTimer;
@@ -1592,7 +1604,7 @@ function adjustLayout(){
         failureMessage='LINE認証を完了できませんでした。';
         npsProductionSetStage_('LINEのログイン状態を確認中');
 
-        const meal = String(getQueryParam('meal') || '').toUpperCase();
+        const meal = ['L','D'].includes(entryMeal276_)?entryMeal276_:String(getQueryParam('meal')||'').toUpperCase();
         const target = getQueryParam('target');
         const loginKey = 'nps-production-entry-login-v1';
         if (!liff.isLoggedIn()) {
